@@ -1,0 +1,830 @@
+/* Gamified Streak — vibrant gradient theme, sidebar-tree navigation variant.
+   CSS Module: class names are scoped, cannot collide with anything else in the app.
+   Sections below marked "ported from VariantC" are copied verbatim (same visual
+   language: hero, pill buttons, modal, practice). Sidebar/tree/detail sections are
+   new, written for this variant's navigation. */
+
+.root {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #fdf2ff 0%, #fff7ed 100%);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #3b0764;
+}
+
+/* .container: ported from VariantC verbatim — used for the practice screen, which
+   keeps the same centered single-column layout as VariantC. */
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+
+/* .shell/.layout: new — wider two-column shell used by the dashboard (sidebar + main). */
+.shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.backLink {
+  color: #7c3aed;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+/* ---- sidebar (new) ---- */
+
+.sidebarPanel {
+  width: 260px;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 4px 14px -8px rgba(124, 58, 237, 0.35);
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.sidebarHero {
+  background: linear-gradient(120deg, #7c3aed 0%, #ec4899 55%, #f97316 100%);
+  border-radius: 14px;
+  padding: 14px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.sidebarHeroStreak {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-bottom: 2px;
+}
+
+.sidebarHeroDue {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.sidebarHero .pillBtn {
+  width: 100%;
+  background: #fff;
+  color: #7c3aed;
+}
+
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sidebarTitle {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.sidebarAddBtn {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(120deg, #7c3aed, #ec4899);
+  cursor: pointer;
+}
+
+.sidebarAddBtn:hover {
+  transform: translateY(-1px);
+}
+
+.filterInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ede9fe;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #3b0764;
+  margin-bottom: 12px;
+}
+
+.filterInput:focus {
+  outline: 2px solid #c084fc;
+  outline-offset: 1px;
+}
+
+.treeList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 8px;
+  border-radius: 10px;
+  cursor: default;
+}
+
+.treeRow:hover {
+  background: #faf5ff;
+}
+
+.treeRowSelected {
+  background: linear-gradient(120deg, rgba(124, 58, 237, 0.14), rgba(236, 72, 153, 0.14));
+}
+
+.treeRowDragOver {
+  outline: 2px dashed #c084fc;
+  outline-offset: -2px;
+  background: #f5f3ff;
+}
+
+.rootDropZone {
+  margin-top: 10px;
+  height: 10px;
+  border: 1px dashed #ede9fe;
+  border-radius: 10px;
+}
+
+.treeChevronBtn {
+  border: none;
+  background: none;
+  color: #7c3aed;
+  font-size: 10px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.treeChevronOpen {
+  transform: rotate(90deg);
+}
+
+.treeChevronPlaceholder {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.treeName {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b0764;
+  cursor: pointer;
+  padding: 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeDueBadge {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ---- main content (new) ---- */
+
+.mainContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.emptyState {
+  background: #fff;
+  border-radius: 20px;
+  padding: 60px 20px;
+  text-align: center;
+  color: #7c3aed99;
+  font-style: italic;
+  box-shadow: 0 4px 14px -8px rgba(124, 58, 237, 0.35);
+}
+
+.emptyStateEmoji {
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+
+.detailCard {
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 14px -8px rgba(124, 58, 237, 0.35);
+}
+
+.detailHeaderRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* ---- generic pill buttons: ported from VariantC verbatim ---- */
+
+.pillBtn {
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  background: linear-gradient(120deg, #7c3aed, #ec4899);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.pillBtn:hover {
+  transform: translateY(-1px);
+}
+
+.pillBtn:active {
+  transform: scale(0.96);
+}
+
+.pillBtnGhost {
+  border: 2px solid #e9d5ff;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #7c3aed;
+  background: #fff;
+  cursor: pointer;
+}
+
+.pillBtnDanger {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  background: #f43f5e;
+  cursor: pointer;
+}
+
+.emptyNote {
+  color: #7c3aed99;
+  font-style: italic;
+}
+
+.inlineTitleInput {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: inherit;
+  color: #3b0764;
+  border: none;
+  border-bottom: 2px solid #c084fc;
+  padding: 0 0 2px;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+}
+
+.inlineTitleInput:focus {
+  outline: none;
+}
+
+.detailTitle {
+  cursor: text;
+  border-bottom: 2px solid transparent;
+}
+
+.detailTitle:hover {
+  border-bottom: 2px solid #e9d5ff;
+}
+
+/* ---- context menu ---- */
+
+.contextMenu {
+  position: fixed;
+  z-index: 100;
+  background: #fff;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 30px -10px rgba(124, 58, 237, 0.5);
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+}
+
+.contextMenuItem {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b0764;
+  cursor: pointer;
+}
+
+.contextMenuItem:hover {
+  background: #faf5ff;
+}
+
+.contextMenuDanger {
+  color: #f43f5e;
+}
+
+.menuBtn {
+  border: none;
+  background: none;
+  color: #7c3aed99;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.menuBtn:hover {
+  background: #faf5ff;
+  color: #7c3aed;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #f3e8ff;
+}
+
+.cardRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 6px;
+  border-bottom: 1px solid #f3e8ff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.cardRow:hover {
+  background: #faf5ff;
+}
+
+.cardRowDragOver {
+  outline: 2px dashed #c084fc;
+  outline-offset: -2px;
+  background: #f5f3ff;
+}
+
+.cardRowQuestion {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cardRowDueBadge {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.addCardRow {
+  padding: 12px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a855f7;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+
+.addCardRow:hover {
+  background: #faf5ff;
+}
+
+/* ---- modal ---- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(59, 7, 100, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 60px -20px rgba(124, 58, 237, 0.6);
+}
+
+.modalTitle {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b21a8;
+}
+
+.field input,
+.field textarea {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: #3b0764;
+  border: 1px solid #ede9fe;
+  border-radius: 10px;
+  padding: 9px 12px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid #c084fc;
+  outline-offset: 1px;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* ---- practice session: ported from VariantC verbatim ---- */
+
+.practiceHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.progressBarTrack {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  overflow: hidden;
+}
+
+.progressBarFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed, #ec4899, #f97316);
+  transition: width 0.3s ease;
+}
+
+.progressText {
+  font-size: 13px;
+  font-weight: 800;
+  color: #7c3aed;
+  white-space: nowrap;
+}
+
+.stackWrap {
+  position: relative;
+  height: 320px;
+  margin-bottom: 24px;
+  perspective: 1200px;
+}
+
+.stackBehind {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid #f3e8ff;
+  box-shadow: 0 8px 24px -12px rgba(124, 58, 237, 0.35);
+}
+
+.stackBehind1 {
+  transform: translateY(10px) rotate(-4deg);
+  opacity: 0.7;
+}
+
+.stackBehind2 {
+  transform: translateY(18px) rotate(4deg);
+  opacity: 0.45;
+}
+
+.flipCard {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.25s ease, translate 0.25s ease;
+}
+
+.flipCardFlipped {
+  transform: rotateY(180deg);
+}
+
+.flipCardExitGood {
+  transform: translateX(140%) rotate(12deg);
+  opacity: 0;
+}
+
+.flipCardExitAgain {
+  transform: translateX(-140%) rotate(-12deg);
+  opacity: 0;
+}
+
+.flipCardExitHard {
+  transform: translateY(-140%);
+  opacity: 0;
+}
+
+.flipCardFace {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #ffffff, #faf5ff);
+  border: 1px solid #f3e8ff;
+  box-shadow: 0 16px 40px -16px rgba(124, 58, 237, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.flipCardBack {
+  transform: rotateY(180deg);
+  background: linear-gradient(150deg, #7c3aed, #ec4899);
+  color: #fff;
+  border: none;
+}
+
+.flipCardLabel {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.flipCardText {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  overflow-y: auto;
+  max-height: 100%;
+}
+
+.flipCardText p {
+  margin: 0 0 8px;
+}
+
+.flipCardText ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  text-align: left;
+}
+
+.flipCardText li {
+  margin-bottom: 4px;
+}
+
+.flipHint {
+  font-size: 12px;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.fullNoteToggle {
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.fullNoteToggle:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.fullNotePanel {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-y: auto;
+  max-height: 140px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.fullNotePanel p {
+  margin: 0 0 6px;
+}
+
+.fullNotePanel ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.fullNotePanel li {
+  margin-bottom: 3px;
+}
+
+.ratingRow {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.ratingBtn {
+  flex: 1;
+  min-width: 110px;
+  max-width: 160px;
+  border: none;
+  border-radius: 18px;
+  padding: 16px 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.08s ease;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.35);
+}
+
+.ratingBtn:active {
+  transform: scale(0.92);
+}
+
+.ratingIcon {
+  font-size: 22px;
+}
+
+.ratingAgain {
+  background: linear-gradient(135deg, #f43f5e, #fb7185);
+}
+
+.ratingHard {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+}
+
+.ratingGood {
+  background: linear-gradient(135deg, #22c55e, #4ade80);
+}
+
+.exitLink {
+  background: none;
+  border: none;
+  color: #a855f7;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ---- summary: ported from VariantC verbatim ---- */
+
+.summaryWrap {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.summaryEmoji {
+  font-size: 56px;
+  margin-bottom: 8px;
+}
+
+.summaryTitle {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+
+.summarySub {
+  color: #6b21a8;
+  margin: 0 0 24px;
+}
+
+.summaryStats {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.statNum {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.statLabel {
+  font-size: 12px;
+  color: #6b21a8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ---- responsive: stack sidebar above content on narrow viewports ---- */
+
+@media (max-width: 760px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .sidebarPanel {
+    width: 100%;
+    position: static;
+    max-height: 320px;
+  }
+}
