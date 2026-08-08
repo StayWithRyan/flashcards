@@ -3,6 +3,7 @@ bin/
 obj/
 *.user
 .vs/
+wwwroot/
 
 # Node / Vite
 node_modules/

@@ -75,11 +75,28 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (app.Environment.IsProduction())
+{
+    // Single-instance deploy: apply any pending migrations on startup instead of a
+    // separate CI step, so the pipeline doesn't need direct network access to the DB.
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<FlashcardsDbContext>().Database.MigrateAsync();
+}
+
 app.UseExceptionHandler();
+
+// Serves the built React app (copied into wwwroot by the deploy pipeline) from the same
+// origin as the API — matches the /api proxy setup used in dev (see vite.config.ts).
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseFastEndpoints(c => c.Endpoints.RoutePrefix = "api");
+
+// Any GET that isn't an API route or a static asset falls through to index.html, so
+// client-side routing works on refresh/deep links.
+app.MapFallbackToFile("index.html");
 
 await app.RunAsync();
