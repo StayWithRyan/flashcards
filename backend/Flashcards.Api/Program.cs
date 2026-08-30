@@ -15,8 +15,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<FlashcardsDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FlashcardsDb")));
 
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
-
 builder.Services.AddFastEndpoints();
 
 // Result.ToResponse() goes through minimal-API IResult (Results.Ok / Results.Problem), which

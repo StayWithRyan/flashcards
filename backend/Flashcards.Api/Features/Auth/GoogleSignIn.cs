@@ -2,7 +2,11 @@ using FastEndpoints;
 using Google.Apis.Auth;
 using Microsoft.Extensions.Options;
 
-namespace Flashcards.Api.Features.Auth.GoogleSignIn;
+namespace Flashcards.Api.Features.Auth;
+
+public sealed record GoogleSignInRequest(string Credential);
+public sealed record GoogleSignInResponse(string Token, UserDto User);
+public sealed record UserDto(string Id, string Email, string Name, string? Picture);
 
 public sealed class GoogleSignInEndpoint(
     IOptions<GoogleAuthOptions> googleOptions,
@@ -54,7 +58,3 @@ public sealed class GoogleSignInEndpoint(
         ), ct);
     }
 }
-
-public sealed record GoogleSignInRequest(string Credential);
-public sealed record GoogleSignInResponse(string Token, UserDto User);
-public sealed record UserDto(string Id, string Email, string Name, string? Picture);

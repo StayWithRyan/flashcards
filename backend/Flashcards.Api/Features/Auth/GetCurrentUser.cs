@@ -1,8 +1,7 @@
 using System.Security.Claims;
 using FastEndpoints;
-using Flashcards.Api.Features.Auth.GoogleSignIn;
 
-namespace Flashcards.Api.Features.Auth.GetCurrentUser;
+namespace Flashcards.Api.Features.Auth;
 
 /// <summary>Lets the frontend check "am I still signed in?" on load without re-doing the Google flow.</summary>
 public sealed class GetCurrentUserEndpoint : EndpointWithoutRequest<UserDto>
