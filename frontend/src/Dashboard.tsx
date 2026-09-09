@@ -57,7 +57,7 @@ export default function Dashboard() {
   const [cardModal, setCardModal] = useState<CardModalState>(null);
 
   // PROTOTYPE: ?variant=A|B|C|D swaps the topic detail panel for the editor bake-off.
-  // Always null in production builds. Remove with src/prototypes/.
+  // Remove with src/prototypes/.
   const [prototypeVariant, setPrototypeVariant] = useState<string | null>(getPrototypeVariant);
 
   // Newly created topic: briefly remembered so its title starts in edit mode, like

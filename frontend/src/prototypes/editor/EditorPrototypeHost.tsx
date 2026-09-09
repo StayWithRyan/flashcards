@@ -23,9 +23,8 @@ export const PROTOTYPE_VARIANTS: VariantSpec[] = [
   { key: 'D', name: 'Hand-rolled contentEditable' },
 ];
 
-/** The variant named by ?variant=, or null. Always null in production builds. */
+/** The variant named by ?variant=, or null. Reachable in deployed builds too. */
 export function getPrototypeVariant(): string | null {
-  if (!import.meta.env.DEV) return null;
   const requested = new URLSearchParams(window.location.search).get('variant')?.toUpperCase();
   return requested && PROTOTYPE_VARIANTS.some((v) => v.key === requested) ? requested : null;
 }
