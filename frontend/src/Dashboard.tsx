@@ -9,6 +9,7 @@ import SidebarTree from './components/SidebarTree';
 import CardRow from './components/CardRow';
 import CardModal from './components/CardModal';
 import Practice from './components/Practice';
+import EditorPrototypeHost, { getPrototypeVariant } from './prototypes/editor/EditorPrototypeHost'; // PROTOTYPE
 import styles from './Dashboard.module.css';
 
 type View = { screen: 'dashboard' } | { screen: 'practice'; cardIds: string[] };
@@ -54,6 +55,10 @@ export default function Dashboard() {
   const [view, setView] = useState<View>({ screen: 'dashboard' });
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [cardModal, setCardModal] = useState<CardModalState>(null);
+
+  // PROTOTYPE: ?variant=A|B|C|D swaps the topic detail panel for the editor bake-off.
+  // Always null in production builds. Remove with src/prototypes/.
+  const [prototypeVariant, setPrototypeVariant] = useState<string | null>(getPrototypeVariant);
 
   // Newly created topic: briefly remembered so its title starts in edit mode, like
   // a fresh Notion page. Cleared right after being consumed (see effect below) —
@@ -323,7 +328,14 @@ export default function Dashboard() {
           </aside>
 
           <main className={styles.mainContent}>
-            {selectedTopic ? (
+            {selectedTopic && prototypeVariant ? (
+              <EditorPrototypeHost
+                title={selectedTopic.name}
+                variant={prototypeVariant}
+                onChange={setPrototypeVariant}
+                onExit={() => setPrototypeVariant(null)}
+              />
+            ) : selectedTopic ? (
               <TopicDetail
                 key={selectedTopic.id}
                 topic={selectedTopic}
