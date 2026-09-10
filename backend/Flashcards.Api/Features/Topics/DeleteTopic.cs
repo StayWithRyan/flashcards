@@ -34,7 +34,7 @@ public sealed class DeleteTopicEndpoint(FlashcardsDbContext db) : Endpoint<Delet
 
         // Load the subtree as tracked entities and remove them all — EF orders the DELETE
         // statements correctly (children before parents) since the self-referencing FK is
-        // Restrict, not Cascade. Each topic's own flashcards cascade-delete at the DB level.
+        // Restrict, not Cascade.
         var topicsToDelete = await db.Topics.Where(t => idsToDelete.Contains(t.Id)).ToListAsync(ct);
         db.Topics.RemoveRange(topicsToDelete);
         await db.SaveChangesAsync(ct);

@@ -22,64 +22,6 @@ namespace Flashcards.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Flashcard", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Answer")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<double>("EaseFactor")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("float")
-                        .HasDefaultValue(2.5);
-
-                    b.Property<string>("FullNote")
-                        .HasMaxLength(8000)
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("IntervalDays")
-                        .HasColumnType("float");
-
-                    b.Property<DateTime?>("LastPracticedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("LastRating")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("NextReviewAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Question")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<int>("RepetitionCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("TopicId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NextReviewAt");
-
-                    b.HasIndex("TopicId", "SortOrder");
-
-                    b.ToTable("Flashcards");
-                });
-
             modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
                 {
                     b.Property<Guid>("Id")
@@ -101,17 +43,6 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("Topics");
                 });
 
-            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Flashcard", b =>
-                {
-                    b.HasOne("Flashcards.Api.Domain.Entities.Topic", "Topic")
-                        .WithMany("Flashcards")
-                        .HasForeignKey("TopicId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Topic");
-                });
-
             modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
                 {
                     b.HasOne("Flashcards.Api.Domain.Entities.Topic", "Parent")
@@ -124,8 +55,6 @@ namespace Flashcards.Api.Migrations
 
             modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
                 {
-                    b.Navigation("Flashcards");
-
                     b.Navigation("Subtopics");
                 });
 #pragma warning restore 612, 618

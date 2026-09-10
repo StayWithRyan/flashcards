@@ -8,7 +8,6 @@ public class Topic
 
     public Topic? Parent { get; private set; }
     public ICollection<Topic> Subtopics { get; private set; } = [];
-    public ICollection<Flashcard> Flashcards { get; private set; } = [];
 
     private Topic() { }
 

@@ -1,6 +1,4 @@
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Flashcards.Api;
 using Flashcards.Api.Data;
 using Flashcards.Api.Features.Auth;
@@ -16,12 +14,6 @@ builder.Services.AddDbContext<FlashcardsDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FlashcardsDb")));
 
 builder.Services.AddFastEndpoints();
-
-// Result.ToResponse() goes through minimal-API IResult (Results.Ok / Results.Problem), which
-// uses these options — not FastEndpoints' own serializer. Rating needs to read/write as
-// "again" / "hard" / "good" to match the frontend, not as raw enum ints.
-builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 // ---- auth: Google sign-in verified server-side, app-issued JWT for everything after ----
 

@@ -1,7 +1,7 @@
-// Pure tree helpers operating on whatever topics/flashcards arrays are passed in —
+// Pure tree helpers operating on whatever topics array is passed in —
 // works the same whether that state came from mock data or a real API response.
 
-import type { Topic, Flashcard } from '../types';
+import type { Topic } from '../types';
 
 export function rootTopicsOf(topics: Topic[]): Topic[] {
   return childTopicsOf(topics, null);
@@ -18,9 +18,4 @@ export function descendantTopicIdsOf(topics: Topic[], topicId: string): string[]
     ids.push(...descendantTopicIdsOf(topics, child.id));
   }
   return ids;
-}
-
-export function cardsForSubtreeOf(topics: Topic[], flashcards: Flashcard[], topicId: string): Flashcard[] {
-  const ids = new Set(descendantTopicIdsOf(topics, topicId));
-  return flashcards.filter((f) => ids.has(f.topicId));
 }
