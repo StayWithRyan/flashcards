@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { Topic } from '../types';
-import { childTopicsOf } from './treeHelpers';
+import type { Page } from '../types';
+import { childPagesOf } from './treeHelpers';
 import styles from '../Dashboard.module.css';
 
 interface SidebarTreeProps {
-  topics: Topic[];
-  roots: Topic[];
+  pages: Page[];
+  roots: Page[];
   depth: number;
   expanded: Set<string>;
   /** null = no filter active, show everything. Otherwise: ids that must remain visible (matches + their ancestors). */
@@ -13,35 +13,35 @@ interface SidebarTreeProps {
   selectedId: string | null;
   onToggle: (id: string) => void;
   onSelect: (id: string) => void;
-  onOpenMenu: (e: React.MouseEvent, topicId: string) => void;
-  onDropTopicOnTopic: (draggedTopicId: string, targetTopicId: string) => void;
+  onOpenMenu: (e: React.MouseEvent, pageId: string) => void;
+  onDropPageOnPage: (draggedPageId: string, targetPageId: string) => void;
 }
 
 export default function SidebarTree(props: SidebarTreeProps) {
-  const { topics, roots, depth, expanded, visibleIds, selectedId, onToggle } = props;
-  const visibleRoots = visibleIds ? roots.filter((t) => visibleIds.has(t.id)) : roots;
+  const { pages, roots, depth, expanded, visibleIds, selectedId, onToggle } = props;
+  const visibleRoots = visibleIds ? roots.filter((p) => visibleIds.has(p.id)) : roots;
   if (visibleRoots.length === 0) return null;
 
   return (
     <div className={styles.treeList}>
-      {visibleRoots.map((topic) => {
-        const children = childTopicsOf(topics, topic.id);
+      {visibleRoots.map((page) => {
+        const children = childPagesOf(pages, page.id);
         const hasChildren = children.length > 0;
         // While filtering, force-expand every visible branch so matches are never hidden behind a collapsed ancestor.
-        const isOpen = visibleIds ? true : expanded.has(topic.id);
+        const isOpen = visibleIds ? true : expanded.has(page.id);
 
         return (
-          <div key={topic.id}>
+          <div key={page.id}>
             <TreeRow
-              topic={topic}
+              page={page}
               depth={depth}
               hasChildren={hasChildren}
               isOpen={isOpen}
-              isSelected={selectedId === topic.id}
+              isSelected={selectedId === page.id}
               onToggle={onToggle}
               onSelect={props.onSelect}
               onOpenMenu={props.onOpenMenu}
-              onDropTopicOnTopic={props.onDropTopicOnTopic}
+              onDropPageOnPage={props.onDropPageOnPage}
             />
 
             {hasChildren && isOpen && (
@@ -55,19 +55,19 @@ export default function SidebarTree(props: SidebarTreeProps) {
 }
 
 interface TreeRowProps {
-  topic: Topic;
+  page: Page;
   depth: number;
   hasChildren: boolean;
   isOpen: boolean;
   isSelected: boolean;
   onToggle: (id: string) => void;
   onSelect: (id: string) => void;
-  onOpenMenu: (e: React.MouseEvent, topicId: string) => void;
-  onDropTopicOnTopic: (draggedTopicId: string, targetTopicId: string) => void;
+  onOpenMenu: (e: React.MouseEvent, pageId: string) => void;
+  onDropPageOnPage: (draggedPageId: string, targetPageId: string) => void;
 }
 
 function TreeRow({
-  topic,
+  page,
   depth,
   hasChildren,
   isOpen,
@@ -75,7 +75,7 @@ function TreeRow({
   onToggle,
   onSelect,
   onOpenMenu,
-  onDropTopicOnTopic,
+  onDropPageOnPage,
 }: TreeRowProps) {
   const [dragOver, setDragOver] = useState(false);
 
@@ -89,11 +89,11 @@ function TreeRow({
       style={{ paddingLeft: 8 + depth * 14 }}
       draggable
       onDragStart={(e) => {
-        e.dataTransfer.setData('application/x-topic-id', topic.id);
+        e.dataTransfer.setData('application/x-page-id', page.id);
         e.dataTransfer.effectAllowed = 'move';
       }}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('application/x-topic-id')) {
+        if (e.dataTransfer.types.includes('application/x-page-id')) {
           e.preventDefault();
           setDragOver(true);
         }
@@ -103,8 +103,8 @@ function TreeRow({
         e.preventDefault();
         e.stopPropagation();
         setDragOver(false);
-        const draggedTopicId = e.dataTransfer.getData('application/x-topic-id');
-        if (draggedTopicId && draggedTopicId !== topic.id) onDropTopicOnTopic(draggedTopicId, topic.id);
+        const draggedPageId = e.dataTransfer.getData('application/x-page-id');
+        if (draggedPageId && draggedPageId !== page.id) onDropPageOnPage(draggedPageId, page.id);
       }}
     >
       {hasChildren ? (
@@ -113,7 +113,7 @@ function TreeRow({
           className={`${styles.treeChevronBtn} ${isOpen ? styles.treeChevronOpen : ''}`}
           onClick={(e) => {
             e.stopPropagation();
-            onToggle(topic.id);
+            onToggle(page.id);
           }}
           aria-label={isOpen ? 'Collapse' : 'Expand'}
         >
@@ -122,15 +122,15 @@ function TreeRow({
       ) : (
         <span className={styles.treeChevronPlaceholder} />
       )}
-      <button type="button" className={styles.treeName} onClick={() => onSelect(topic.id)} title={topic.name || 'Untitled'}>
-        {topic.name || 'Untitled'}
+      <button type="button" className={styles.treeName} onClick={() => onSelect(page.id)} title={page.title || 'Untitled'}>
+        {page.title || 'Untitled'}
       </button>
       <button
         type="button"
         className={styles.menuBtn}
         onClick={(e) => {
           e.stopPropagation();
-          onOpenMenu(e, topic.id);
+          onOpenMenu(e, page.id);
         }}
         aria-label="More actions"
         title="More actions"

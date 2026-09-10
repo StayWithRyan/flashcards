@@ -1,21 +1,21 @@
-// Pure tree helpers operating on whatever topics array is passed in —
+// Pure tree helpers operating on whatever pages array is passed in —
 // works the same whether that state came from mock data or a real API response.
 
-import type { Topic } from '../types';
+import type { Page } from '../types';
 
-export function rootTopicsOf(topics: Topic[]): Topic[] {
-  return childTopicsOf(topics, null);
+export function rootPagesOf(pages: Page[]): Page[] {
+  return childPagesOf(pages, null);
 }
 
-export function childTopicsOf(topics: Topic[], parentId: string | null): Topic[] {
-  return topics.filter((t) => t.parentId === parentId);
+export function childPagesOf(pages: Page[], parentId: string | null): Page[] {
+  return pages.filter((p) => p.parentId === parentId);
 }
 
-/** Includes the topic itself. */
-export function descendantTopicIdsOf(topics: Topic[], topicId: string): string[] {
-  const ids = [topicId];
-  for (const child of childTopicsOf(topics, topicId)) {
-    ids.push(...descendantTopicIdsOf(topics, child.id));
+/** Includes the page itself. */
+export function descendantPageIdsOf(pages: Page[], pageId: string): string[] {
+  const ids = [pageId];
+  for (const child of childPagesOf(pages, pageId)) {
+    ids.push(...descendantPageIdsOf(pages, child.id));
   }
   return ids;
 }

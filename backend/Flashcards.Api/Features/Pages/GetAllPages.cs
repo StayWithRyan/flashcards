@@ -3,13 +3,13 @@ using Flashcards.Api.Data;
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 
-namespace Flashcards.Api.Features.Topics;
+namespace Flashcards.Api.Features.Pages;
 
-public sealed class GetAllTopicsEndpoint(FlashcardsDbContext db) : EndpointWithoutRequest
+public sealed class GetAllPagesEndpoint(FlashcardsDbContext db) : EndpointWithoutRequest
 {
     public override void Configure()
     {
-        Get("/topics");
+        Get("/pages");
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -18,13 +18,13 @@ public sealed class GetAllTopicsEndpoint(FlashcardsDbContext db) : EndpointWitho
         await result.ToResponse().ExecuteAsync(HttpContext);
     }
 
-    private async Task<Result<List<TopicResponse>>> GetAllAsync(CancellationToken ct)
+    private async Task<Result<List<PageResponse>>> GetAllAsync(CancellationToken ct)
     {
-        var topics = await db.Topics
+        var pages = await db.Pages
             .AsNoTracking()
-            .Select(t => new TopicResponse(t.Id, t.Name, t.ParentId))
+            .Select(p => new PageResponse(p.Id, p.Title, p.ParentId))
             .ToListAsync(ct);
 
-        return topics;
+        return pages;
     }
 }

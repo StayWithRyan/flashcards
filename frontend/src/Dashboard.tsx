@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Topic } from './types';
-import { rootTopicsOf, descendantTopicIdsOf } from './components/treeHelpers';
-import * as topicsApi from './api/topics';
+import type { Page } from './types';
+import { rootPagesOf, descendantPageIdsOf } from './components/treeHelpers';
+import * as pagesApi from './api/pages';
 import { useAuth } from './auth/AuthContext';
 import SidebarTree from './components/SidebarTree';
 import styles from './Dashboard.module.css';
@@ -9,20 +9,20 @@ import styles from './Dashboard.module.css';
 interface ContextMenuState {
   x: number;
   y: number;
-  topicId: string;
+  pageId: string;
 }
 
 const STREAK_DAYS = 5;
 
-/** ids of topics matching the query, plus all of their ancestors (so the tree can stay connected). null = no filter. */
-function computeVisibleIds(topics: Topic[], query: string): Set<string> | null {
+/** ids of pages matching the query, plus all of their ancestors (so the tree can stay connected). null = no filter. */
+function computeVisibleIds(pages: Page[], query: string): Set<string> | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
-  const byId = new Map(topics.map((t) => [t.id, t]));
+  const byId = new Map(pages.map((p) => [p.id, p]));
   const visible = new Set<string>();
-  for (const t of topics) {
-    if (!t.name.toLowerCase().includes(q)) continue;
-    let cur: Topic | undefined = t;
+  for (const p of pages) {
+    if (!p.title.toLowerCase().includes(q)) continue;
+    let cur: Page | undefined = p;
     while (cur) {
       visible.add(cur.id);
       cur = cur.parentId ? byId.get(cur.parentId) : undefined;
@@ -34,29 +34,29 @@ function computeVisibleIds(topics: Topic[], query: string): Set<string> | null {
 export default function Dashboard() {
   const { logout } = useAuth();
 
-  const [topics, setTopics] = useState<Topic[]>([]);
+  const [pages, setPages] = useState<Page[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const [filterText, setFilterText] = useState('');
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
-  // Newly created topic: briefly remembered so its title starts in edit mode, like
+  // Newly created page: briefly remembered so its title starts in edit mode, like
   // a fresh Notion page. Cleared right after being consumed (see effect below) —
   // clearing doesn't un-edit anything already mounted, it just stops that id from
   // re-triggering edit mode on a later render.
-  const [autoEditTopicId, setAutoEditTopicId] = useState<string | null>(null);
+  const [autoEditPageId, setAutoEditPageId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (autoEditTopicId) setAutoEditTopicId(null);
-  }, [autoEditTopicId]);
+    if (autoEditPageId) setAutoEditPageId(null);
+  }, [autoEditPageId]);
 
   useEffect(() => {
-    topicsApi
-      .getTopics()
-      .then(setTopics)
+    pagesApi
+      .getPages()
+      .then(setPages)
       .catch((err) => setLoadError(err instanceof Error ? err.message : 'Failed to load'))
       .finally(() => setIsLoading(false));
   }, []);
@@ -70,54 +70,54 @@ export default function Dashboard() {
     });
   };
 
-  // ---- topic CRUD ----
+  // ---- page CRUD ----
 
-  const addTopic = async (parentId: string | null) => {
-    const topic = await topicsApi.createTopic('', parentId);
-    setTopics((prev) => [...prev, topic]);
+  const addPage = async (parentId: string | null) => {
+    const page = await pagesApi.createPage('', parentId);
+    setPages((prev) => [...prev, page]);
     if (parentId) setExpanded((prev) => new Set(prev).add(parentId));
-    setSelectedTopicId(topic.id);
-    setAutoEditTopicId(topic.id);
+    setSelectedPageId(page.id);
+    setAutoEditPageId(page.id);
   };
 
-  const renameTopic = async (id: string, name: string) => {
-    const updated = await topicsApi.renameTopic(id, name);
-    setTopics((prev) => prev.map((t) => (t.id === id ? updated : t)));
+  const renamePage = async (id: string, title: string) => {
+    const updated = await pagesApi.renamePage(id, title);
+    setPages((prev) => prev.map((p) => (p.id === id ? updated : p)));
   };
 
-  const deleteTopic = async (id: string) => {
-    const topic = topics.find((t) => t.id === id);
-    if (!topic) return;
-    if (!window.confirm(`Delete "${topic.name || 'Untitled'}" and all its subtopics?`)) return;
+  const deletePage = async (id: string) => {
+    const page = pages.find((p) => p.id === id);
+    if (!page) return;
+    if (!window.confirm(`Delete "${page.title || 'Untitled'}" and all its subpages?`)) return;
 
-    const ids = new Set(descendantTopicIdsOf(topics, id));
-    await topicsApi.deleteTopic(id);
+    const ids = new Set(descendantPageIdsOf(pages, id));
+    await pagesApi.deletePage(id);
 
-    setTopics((prev) => prev.filter((t) => !ids.has(t.id)));
+    setPages((prev) => prev.filter((p) => !ids.has(p.id)));
     setExpanded((prev) => {
       const next = new Set(prev);
       ids.forEach((i) => next.delete(i));
       return next;
     });
-    setSelectedTopicId((prev) => (prev && ids.has(prev) ? null : prev));
+    setSelectedPageId((prev) => (prev && ids.has(prev) ? null : prev));
   };
 
-  const reparentTopic = (id: string, newParentId: string | null) => {
-    setTopics((prev) => prev.map((t) => (t.id === id ? { ...t, parentId: newParentId } : t)));
-    topicsApi.moveTopic(id, newParentId).catch(console.error);
+  const reparentPage = (id: string, newParentId: string | null) => {
+    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, parentId: newParentId } : p)));
+    pagesApi.movePage(id, newParentId).catch(console.error);
   };
 
-  const dropTopicOnTopic = (draggedId: string, targetId: string) => {
+  const dropPageOnPage = (draggedId: string, targetId: string) => {
     if (draggedId === targetId) return;
-    const descendantIds = new Set(descendantTopicIdsOf(topics, draggedId));
-    if (descendantIds.has(targetId)) return; // can't drop a topic onto its own descendant
-    reparentTopic(draggedId, targetId);
+    const descendantIds = new Set(descendantPageIdsOf(pages, draggedId));
+    if (descendantIds.has(targetId)) return; // can't drop a page onto its own descendant
+    reparentPage(draggedId, targetId);
   };
 
-  const dropTopicOnRoot = (e: React.DragEvent) => {
+  const dropPageOnRoot = (e: React.DragEvent) => {
     e.preventDefault();
-    const draggedId = e.dataTransfer.getData('application/x-topic-id');
-    if (draggedId) reparentTopic(draggedId, null);
+    const draggedId = e.dataTransfer.getData('application/x-page-id');
+    if (draggedId) reparentPage(draggedId, null);
   };
 
   if (isLoading) {
@@ -128,7 +128,7 @@ export default function Dashboard() {
     return (
       <div className={styles.root}>
         <div className={styles.emptyState}>
-          <p>Couldn't load your topics: {loadError}</p>
+          <p>Couldn't load your pages: {loadError}</p>
           <button className={styles.pillBtn} onClick={() => window.location.reload()}>
             Retry
           </button>
@@ -137,9 +137,9 @@ export default function Dashboard() {
     );
   }
 
-  const roots = rootTopicsOf(topics);
-  const visibleIds = computeVisibleIds(topics, filterText);
-  const selectedTopic = selectedTopicId ? topics.find((t) => t.id === selectedTopicId) ?? null : null;
+  const roots = rootPagesOf(pages);
+  const visibleIds = computeVisibleIds(pages, filterText);
+  const selectedPage = selectedPageId ? pages.find((p) => p.id === selectedPageId) ?? null : null;
 
   return (
     <div className={styles.root}>
@@ -158,12 +158,12 @@ export default function Dashboard() {
             </div>
 
             <div className={styles.sidebarHeader}>
-              <span className={styles.sidebarTitle}>Topics</span>
+              <span className={styles.sidebarTitle}>Pages</span>
               <button
                 type="button"
                 className={styles.sidebarAddBtn}
-                onClick={() => addTopic(null)}
-                title="New root topic"
+                onClick={() => addPage(null)}
+                title="New root page"
               >
                 + New
               </button>
@@ -172,46 +172,46 @@ export default function Dashboard() {
             <input
               className={styles.filterInput}
               type="text"
-              placeholder="Filter topics…"
+              placeholder="Filter pages…"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
             />
 
             {roots.length === 0 ? (
-              <p className={styles.emptyNote}>No topics yet — create one to get started!</p>
+              <p className={styles.emptyNote}>No pages yet — create one to get started!</p>
             ) : visibleIds && visibleIds.size === 0 ? (
-              <p className={styles.emptyNote}>No topics match "{filterText}".</p>
+              <p className={styles.emptyNote}>No pages match "{filterText}".</p>
             ) : (
               <SidebarTree
-                topics={topics}
+                pages={pages}
                 roots={roots}
                 depth={0}
                 expanded={expanded}
                 visibleIds={visibleIds}
-                selectedId={selectedTopicId}
+                selectedId={selectedPageId}
                 onToggle={toggleExpand}
-                onSelect={setSelectedTopicId}
-                onOpenMenu={(e, topicId) => setContextMenu({ x: e.clientX, y: e.clientY, topicId })}
-                onDropTopicOnTopic={dropTopicOnTopic}
+                onSelect={setSelectedPageId}
+                onOpenMenu={(e, pageId) => setContextMenu({ x: e.clientX, y: e.clientY, pageId })}
+                onDropPageOnPage={dropPageOnPage}
               />
             )}
 
-            <div className={styles.rootDropZone} onDragOver={(e) => e.preventDefault()} onDrop={dropTopicOnRoot} />
+            <div className={styles.rootDropZone} onDragOver={(e) => e.preventDefault()} onDrop={dropPageOnRoot} />
           </aside>
 
           <main className={styles.mainContent}>
-            {selectedTopic ? (
-              <TopicDetail
-                key={selectedTopic.id}
-                topic={selectedTopic}
-                onRename={renameTopic}
-                onOpenMenu={(e) => setContextMenu({ x: e.clientX, y: e.clientY, topicId: selectedTopic.id })}
-                autoEditTitle={selectedTopic.id === autoEditTopicId}
+            {selectedPage ? (
+              <PageDetail
+                key={selectedPage.id}
+                page={selectedPage}
+                onRename={renamePage}
+                onOpenMenu={(e) => setContextMenu({ x: e.clientX, y: e.clientY, pageId: selectedPage.id })}
+                autoEditTitle={selectedPage.id === autoEditPageId}
               />
             ) : (
               <div className={styles.emptyState}>
                 <div className={styles.emptyStateEmoji}>👈</div>
-                <p>Select a topic from the sidebar to get started.</p>
+                <p>Select a page from the sidebar to get started.</p>
               </div>
             )}
           </main>
@@ -221,12 +221,12 @@ export default function Dashboard() {
       {contextMenu && (
         <ContextMenu
           state={contextMenu}
-          onAddSubtopic={() => {
-            addTopic(contextMenu.topicId);
+          onAddSubpage={() => {
+            addPage(contextMenu.pageId);
             setContextMenu(null);
           }}
           onDelete={() => {
-            deleteTopic(contextMenu.topicId);
+            deletePage(contextMenu.pageId);
             setContextMenu(null);
           }}
           onClose={() => setContextMenu(null)}
@@ -236,20 +236,20 @@ export default function Dashboard() {
   );
 }
 
-// ---------------- Topic detail panel ----------------
+// ---------------- Page detail panel ----------------
 
-interface TopicDetailProps {
-  topic: Topic;
-  onRename: (id: string, name: string) => void;
+interface PageDetailProps {
+  page: Page;
+  onRename: (id: string, title: string) => void;
   onOpenMenu: (e: React.MouseEvent) => void;
   autoEditTitle: boolean;
 }
 
-function TopicDetail({ topic, onRename, onOpenMenu, autoEditTitle }: TopicDetailProps) {
+function PageDetail({ page, onRename, onOpenMenu, autoEditTitle }: PageDetailProps) {
   return (
     <div className={styles.detailCard}>
       <div className={styles.detailHeaderRow}>
-        <InlineEditableTitle value={topic.name} onChange={(name) => onRename(topic.id, name)} autoEdit={autoEditTitle} />
+        <InlineEditableTitle value={page.title} onChange={(title) => onRename(page.id, title)} autoEdit={autoEditTitle} />
         <button className={styles.menuBtn} onClick={onOpenMenu} aria-label="More actions" title="More actions">
           ⋯
         </button>
@@ -314,12 +314,12 @@ function InlineEditableTitle({
 
 function ContextMenu({
   state,
-  onAddSubtopic,
+  onAddSubpage,
   onDelete,
   onClose,
 }: {
   state: ContextMenuState;
-  onAddSubtopic: () => void;
+  onAddSubpage: () => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
@@ -339,8 +339,8 @@ function ContextMenu({
 
   return (
     <div className={styles.contextMenu} style={{ top: state.y, left: state.x }} onClick={(e) => e.stopPropagation()}>
-      <button className={styles.contextMenuItem} onClick={onAddSubtopic}>
-        + Add subtopic
+      <button className={styles.contextMenuItem} onClick={onAddSubpage}>
+        + Add subpage
       </button>
       <button className={`${styles.contextMenuItem} ${styles.contextMenuDanger}`} onClick={onDelete}>
         🗑 Delete

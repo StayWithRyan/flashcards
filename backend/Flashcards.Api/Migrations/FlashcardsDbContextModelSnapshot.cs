@@ -22,40 +22,46 @@ namespace Flashcards.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
+            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Page", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Name")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid?>("ParentId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Topics");
+                    b.ToTable("Pages");
                 });
 
-            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
+            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Page", b =>
                 {
-                    b.HasOne("Flashcards.Api.Domain.Entities.Topic", "Parent")
-                        .WithMany("Subtopics")
+                    b.HasOne("Flashcards.Api.Domain.Entities.Page", "Parent")
+                        .WithMany("Children")
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Parent");
                 });
 
-            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Topic", b =>
+            modelBuilder.Entity("Flashcards.Api.Domain.Entities.Page", b =>
                 {
-                    b.Navigation("Subtopics");
+                    b.Navigation("Children");
                 });
 #pragma warning restore 612, 618
         }

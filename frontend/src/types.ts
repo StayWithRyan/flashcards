@@ -1,5 +1,5 @@
-export interface Topic {
+export interface Page {
   id: string;
-  name: string;
+  title: string;
   parentId: string | null;
 }
