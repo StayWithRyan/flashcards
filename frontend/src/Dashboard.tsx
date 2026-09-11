@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { Page } from './types';
-import { rootPagesOf, descendantPageIdsOf } from './components/treeHelpers';
+import { rootPagesOf, ancestorPageIdsOf, descendantPageIdsOf } from './components/treeHelpers';
 import * as pagesApi from './api/pages';
 import { useAuth } from './auth/AuthContext';
 import SidebarTree from './components/SidebarTree';
@@ -33,13 +34,15 @@ function computeVisibleIds(pages: Page[], query: string): Set<string> | null {
 
 export default function Dashboard() {
   const { logout } = useAuth();
+  const navigate = useNavigate();
+  const { pageId } = useParams();
+  const selectedPageId = pageId ?? null;
 
   const [pages, setPages] = useState<Page[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const [filterText, setFilterText] = useState('');
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
@@ -61,6 +64,22 @@ export default function Dashboard() {
       .finally(() => setIsLoading(false));
   }, []);
 
+  // A page reached by URL — a bookmark, a refresh, a back button — may sit inside collapsed
+  // branches, so reveal it. Only ever expands, never collapses what the user opened by hand.
+  useEffect(() => {
+    if (!selectedPageId) return;
+    const ancestorIds = ancestorPageIdsOf(pages, selectedPageId);
+    if (ancestorIds.length === 0) return;
+    setExpanded((prev) => {
+      if (ancestorIds.every((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      ancestorIds.forEach((id) => next.add(id));
+      return next;
+    });
+  }, [pages, selectedPageId]);
+
+  const openPage = (id: string) => navigate(`/page/${id}`);
+
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -76,8 +95,8 @@ export default function Dashboard() {
     const page = await pagesApi.createPage('', parentId);
     setPages((prev) => [...prev, page]);
     if (parentId) setExpanded((prev) => new Set(prev).add(parentId));
-    setSelectedPageId(page.id);
     setAutoEditPageId(page.id);
+    openPage(page.id);
   };
 
   const renamePage = async (id: string, title: string) => {
@@ -99,7 +118,8 @@ export default function Dashboard() {
       ids.forEach((i) => next.delete(i));
       return next;
     });
-    setSelectedPageId((prev) => (prev && ids.has(prev) ? null : prev));
+    // Replace rather than push: the deleted page's URL is not somewhere Back should return to.
+    if (selectedPageId && ids.has(selectedPageId)) navigate('/', { replace: true });
   };
 
   const reparentPage = (id: string, newParentId: string | null) => {
@@ -190,7 +210,7 @@ export default function Dashboard() {
                 visibleIds={visibleIds}
                 selectedId={selectedPageId}
                 onToggle={toggleExpand}
-                onSelect={setSelectedPageId}
+                onSelect={openPage}
                 onOpenMenu={(e, pageId) => setContextMenu({ x: e.clientX, y: e.clientY, pageId })}
                 onDropPageOnPage={dropPageOnPage}
               />
@@ -208,6 +228,14 @@ export default function Dashboard() {
                 onOpenMenu={(e) => setContextMenu({ x: e.clientX, y: e.clientY, pageId: selectedPage.id })}
                 autoEditTitle={selectedPage.id === autoEditPageId}
               />
+            ) : selectedPageId ? (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyStateEmoji}>🔍</div>
+                <p>That page doesn't exist any more.</p>
+                <Link className={styles.backLink} to="/">
+                  Back to your pages
+                </Link>
+              </div>
             ) : (
               <div className={styles.emptyState}>
                 <div className={styles.emptyStateEmoji}>👈</div>
