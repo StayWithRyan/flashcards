@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Page } from './types';
 import { rootPagesOf, ancestorPageIdsOf, descendantPageIdsOf } from './components/treeHelpers';
@@ -15,6 +15,7 @@ interface ContextMenuState {
 }
 
 const STREAK_DAYS = 5;
+const COUNTS_REFRESH_MS = 30000;
 
 /** ids of pages matching the query, plus all of their ancestors (so the tree can stay connected). null = no filter. */
 function computeVisibleIds(pages: Page[], query: string): Set<string> | null {
@@ -48,6 +49,7 @@ export default function Dashboard() {
   const [pages, setPages] = useState<Page[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [filterText, setFilterText] = useState('');
@@ -72,20 +74,30 @@ export default function Dashboard() {
   }, []);
 
   // Writing a toggle is what creates a flashcard, so the counts only settle once a save lands.
+  // They feed sidebar badges and nothing else, while the query behind them aggregates every block
+  // in the workspace — far too heavy to run on each pause in typing, so saves are coalesced into
+  // one refresh every half minute.
+  const countsTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   const refreshCounts = useCallback(() => {
-    pagesApi
-      .getPages()
-      .then((fresh) => {
-        const byId = new Map(fresh.map((p) => [p.id, p]));
-        setPages((prev) =>
-          prev.map((p) => {
-            const counted = byId.get(p.id);
-            return counted ? { ...p, cardCount: counted.cardCount, dueCount: counted.dueCount } : p;
-          }),
-        );
-      })
-      .catch(console.error);
+    countsTimerRef.current ??= setTimeout(() => {
+      countsTimerRef.current = undefined;
+      pagesApi
+        .getPages()
+        .then((fresh) => {
+          const byId = new Map(fresh.map((p) => [p.id, p]));
+          setPages((prev) =>
+            prev.map((p) => {
+              const counted = byId.get(p.id);
+              return counted ? { ...p, cardCount: counted.cardCount, dueCount: counted.dueCount } : p;
+            }),
+          );
+        })
+        .catch(console.error);
+    }, COUNTS_REFRESH_MS);
   }, []);
+
+  useEffect(() => () => clearTimeout(countsTimerRef.current), []);
 
   // A page reached by URL — a bookmark, a refresh, a back button — may sit inside collapsed
   // branches, so reveal it. Only ever expands, never collapses what the user opened by hand.
@@ -146,8 +158,17 @@ export default function Dashboard() {
   };
 
   const reparentPage = (id: string, newParentId: string | null) => {
+    const previousParentId = pages.find((p) => p.id === id)?.parentId ?? null;
+
+    setMoveError(null);
     setPages((prev) => prev.map((p) => (p.id === id ? { ...p, parentId: newParentId } : p)));
-    pagesApi.movePage(id, newParentId).catch(console.error);
+
+    // The server has the say on whether a move is legal — a cycle through a branch this copy of
+    // the tree hasn't seen, or a page someone else deleted — so a refusal has to put it back.
+    pagesApi.movePage(id, newParentId).catch((err) => {
+      setPages((prev) => prev.map((p) => (p.id === id ? { ...p, parentId: previousParentId } : p)));
+      setMoveError(err instanceof Error ? err.message : 'Failed to move');
+    });
   };
 
   const dropPageOnPage = (draggedId: string, targetId: string) => {
@@ -244,6 +265,8 @@ export default function Dashboard() {
                 onDropPageOnPage={dropPageOnPage}
               />
             )}
+
+            {moveError && <p className={styles.saveWarning}>Couldn't move that page: {moveError}</p>}
 
             <div className={styles.rootDropZone} onDragOver={(e) => e.preventDefault()} onDrop={dropPageOnRoot} />
           </aside>

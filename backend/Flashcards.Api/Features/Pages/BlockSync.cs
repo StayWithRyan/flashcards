@@ -15,9 +15,10 @@ public static class BlockSync
         Guid pageId,
         List<Block> stored,
         List<IncomingBlock> incoming,
-        HashSet<Guid> scheduledBlockIds)
+        List<FlashcardState> states)
     {
         var storedById = stored.ToDictionary(b => b.Id);
+        var stateByBlockId = states.ToDictionary(s => s.BlockId);
 
         foreach (var block in incoming)
         {
@@ -31,15 +32,23 @@ public static class BlockSync
             }
 
             // A toggle earns its schedule the moment it has a question, so a summary filled in
-            // later starts the card then rather than never.
-            if (block.IsFlashcard && !scheduledBlockIds.Contains(block.Id))
+            // later starts the card then rather than never — and gives it up again when the
+            // summary is cleared, because a toggle without a question is not a card.
+            if (stateByBlockId.TryGetValue(block.Id, out var state))
+            {
+                if (!block.IsFlashcard)
+                {
+                    db.FlashcardStates.Remove(state);
+                }
+            }
+            else if (block.IsFlashcard)
             {
                 db.FlashcardStates.Add(FlashcardState.Create(block.Id));
             }
         }
 
-        // Flashcard states are left alone: a toggle cut from here is on its way to another page,
-        // and its schedule has to be waiting when it arrives.
+        // Flashcard states are left alone: a toggle cut from here keeps its id when it is pasted
+        // back into the same page, and its schedule has to survive the save in between.
         var incomingIds = incoming.Select(b => b.Id).ToHashSet();
         db.Blocks.RemoveRange(stored.Where(b => !incomingIds.Contains(b.Id)));
     }

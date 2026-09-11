@@ -46,15 +46,14 @@ public sealed class SaveDocumentEndpoint(FlashcardsDbContext db) : Endpoint<Save
 
         var stored = await db.Blocks.Where(b => b.PageId == req.Id).ToListAsync(ct);
 
-        // Looked up by Block Id rather than by page: a toggle pasted in from elsewhere brings its
-        // id with it, and the schedule waiting under that id is the one it gets back.
-        var flashcardIds = incoming.Where(b => b.IsFlashcard).Select(b => b.Id).ToList();
-        var scheduledBlockIds = await db.FlashcardStates
-            .Where(s => flashcardIds.Contains(s.BlockId))
-            .Select(s => s.BlockId)
-            .ToHashSetAsync(ct);
+        // Every incoming block, not only the cards: a toggle whose question has been cleared is
+        // found here too, so it can give up the schedule sitting under its id.
+        var incomingIds = incoming.Select(b => b.Id).ToList();
+        var states = await db.FlashcardStates
+            .Where(s => incomingIds.Contains(s.BlockId))
+            .ToListAsync(ct);
 
-        BlockSync.Apply(db, req.Id, stored, incoming, scheduledBlockIds);
+        BlockSync.Apply(db, req.Id, stored, incoming, states);
         await db.SaveChangesAsync(ct);
 
         await transaction.CommitAsync(ct);

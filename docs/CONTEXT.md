@@ -46,9 +46,11 @@ _Avoid_: page document, content blob, body, payload
 
 **Toggle**:
 A **Block** with a summary line and children. Every Toggle, at any nesting depth, is a
-**Flashcard** — except one whose summary is blank, which is treated as still being written and has
-no **Flashcard State** until it has a **Question**. A blank body is fine: that is a half-written
-card, not an unwritten one.
+**Flashcard** — except one whose summary has never been filled in, which is treated as still being
+written and has no **Flashcard State** until it has a **Question**. A blank body is fine: that is a
+half-written card, not an unwritten one. Clearing the summary of a Toggle that already had one does
+not unmake the card: the **Flashcard State** stays where it is, the way it stays when the Toggle
+itself is cut.
 _Avoid_: collapsible, details, accordion, dropdown
 
 **Page Link**:
@@ -73,7 +75,9 @@ _Avoid_: card (acceptable informally), scorecard, item
 **Flashcard State**:
 The scheduling for one **Flashcard** — when it is next due, and the numbers behind that — keyed by
 its **Toggle**'s **Block Id**. Holds no content. Outlives the Block it belongs to, so that a Toggle
-cut from one **Page** and pasted into another comes back on its old schedule.
+cut from one **Page** and pasted into another comes back on its old schedule. Nothing typed in the
+editor destroys one — not cutting the **Toggle**, not clearing its **Question** — because a
+schedule takes months to earn and a moment to lose by accident.
 _Avoid_: card row, progress, SRS record
 
 **Question**:

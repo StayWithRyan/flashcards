@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Flashcards.Api.Domain.Entities;
 using Flashcards.Api.Features.Pages;
@@ -65,42 +66,40 @@ public static class PracticeSession
 
     /// <summary>
     /// Every card in a run of pages, due or not, in document order. The ordinals alone don't give
-    /// that order — a block's position is its whole ancestry — so the walk builds a sortable path
-    /// down the block tree, and the pages are numbered by the caller in the order they're read in.
+    /// that order — a block's position is its whole ancestry — so each card climbs to its root to
+    /// build a sortable path, and the pages are numbered by the caller in the order they're read in.
     /// </summary>
-    public static string PageSql(int pageCount) => $"""
+    public const string PageSql = $"""
         WITH SessionPages AS (
-            SELECT * FROM (VALUES {PagePositions(pageCount)}) AS v(PageId, Position)
+            SELECT CAST(value AS uniqueidentifier) AS PageId, CAST([key] AS int) AS Position
+            FROM OPENJSON(@pages)
         ),
-        Walk AS (
-            SELECT b.Id, b.PageId, b.Type,
+        Ascent AS (
+            SELECT b.Id AS CardBlockId, b.PageId, b.ParentBlockId,
                    CAST(RIGHT(CONCAT('0000000000', b.Ordinal), 10) AS varchar(900)) AS Path
             FROM Blocks b
+            INNER JOIN FlashcardStates s ON s.BlockId = b.Id
             INNER JOIN SessionPages sp ON sp.PageId = b.PageId
-            WHERE b.ParentBlockId IS NULL
+            WHERE b.Type = '{ToggleType}'
             UNION ALL
-            SELECT b.Id, b.PageId, b.Type,
-                   CAST(CONCAT(w.Path, '.', RIGHT(CONCAT('0000000000', b.Ordinal), 10)) AS varchar(900))
-            FROM Blocks b
-            INNER JOIN Walk w ON b.ParentBlockId = w.Id
+            SELECT a.CardBlockId, a.PageId, p.ParentBlockId,
+                   CAST(CONCAT(RIGHT(CONCAT('0000000000', p.Ordinal), 10), '.', a.Path) AS varchar(900))
+            FROM Blocks p
+            INNER JOIN Ascent a ON a.ParentBlockId = p.Id
         ),
         Roots AS (
             SELECT b.Id AS CardBlockId,
-                   ROW_NUMBER() OVER (ORDER BY sp.Position, w.Path) AS CardSequence,
+                   ROW_NUMBER() OVER (ORDER BY sp.Position, a.Path) AS CardSequence,
                    b.Id, b.PageId, b.ParentBlockId, b.Type, b.Ordinal, b.Content
-            FROM Walk w
-            INNER JOIN Blocks b ON b.Id = w.Id
-            INNER JOIN FlashcardStates s ON s.BlockId = w.Id
-            INNER JOIN SessionPages sp ON sp.PageId = w.PageId
-            WHERE w.Type = '{ToggleType}'
+            FROM Ascent a
+            INNER JOIN Blocks b ON b.Id = a.CardBlockId
+            INNER JOIN SessionPages sp ON sp.PageId = a.PageId
+            WHERE a.ParentBlockId IS NULL
         )
         """ + SubtreeDescent;
 
-    public static SqlParameter[] PageParameters(IReadOnlyList<Guid> pageIdsInReadingOrder) =>
-        [.. pageIdsInReadingOrder.Select((id, i) => new SqlParameter($"@p{i}", id))];
-
-    private static string PagePositions(int pageCount) =>
-        string.Join(", ", Enumerable.Range(0, pageCount).Select(i => $"(@p{i}, {i})"));
+    public static SqlParameter PageParameter(IReadOnlyList<Guid> pageIdsInReadingOrder) =>
+        new("@pages", JsonSerializer.Serialize(pageIdsInReadingOrder));
 
     public static List<PracticeCardResponse> ToCards(IReadOnlyList<SessionBlockRow> rows)
     {

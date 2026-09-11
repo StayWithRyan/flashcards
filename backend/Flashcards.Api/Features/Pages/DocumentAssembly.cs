@@ -237,10 +237,15 @@ public static class DocumentAssembly
                 }
 
                 // The wrapper's schema needs at least one block in it, and a toggle written but
-                // never answered has nothing stored underneath.
+                // never answered has nothing stored underneath. The placeholder's id is minted
+                // here rather than left to the editor, so that opening a page never writes a row.
                 if (wrapped.Count == 0)
                 {
-                    wrapped.Add(new JsonObject { ["type"] = "paragraph" });
+                    wrapped.Add(new JsonObject
+                    {
+                        ["type"] = "paragraph",
+                        ["attrs"] = new JsonObject { [BlockIdAttribute] = Guid.NewGuid().ToString() }
+                    });
                 }
 
                 content.Add(new JsonObject { ["type"] = childWrapper, ["content"] = wrapped });

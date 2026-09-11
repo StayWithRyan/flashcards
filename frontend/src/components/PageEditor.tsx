@@ -71,15 +71,17 @@ function PageBody({
   savedRef.current = onSaved;
 
   const save = useCallback(
-    (doc: DocumentNode, keepalive: boolean) => {
-      pagesApi
-        .saveDocument(pageId, doc, keepalive)
-        .then(() => {
+    (doc: DocumentNode, keepalive: boolean) =>
+      pagesApi.saveDocument(pageId, doc, keepalive).then(
+        () => {
           setSaveFailed(false);
           savedRef.current();
-        })
-        .catch(() => setSaveFailed(true));
-    },
+        },
+        (err) => {
+          setSaveFailed(true);
+          throw err;
+        },
+      ),
     [pageId],
   );
 
@@ -106,7 +108,11 @@ function PageBody({
 
   return (
     <>
-      {saveFailed && <p className={styles.saveWarning}>Couldn't save your last change — it'll retry as you keep writing.</p>}
+      {saveFailed && (
+        <p className={styles.saveWarning}>
+          Couldn't save your last change — it'll be retried as you keep writing, and again when you leave this page.
+        </p>
+      )}
       <EditorContent editor={editor} />
     </>
   );
@@ -117,7 +123,7 @@ function PageBody({
  * never settles still reaches the server every 5s; and whatever is still pending is flushed when
  * the page is left or the tab closes, so leaving never costs the last thing written.
  */
-function useAutosave(save: (doc: DocumentNode, keepalive: boolean) => void) {
+function useAutosave(save: (doc: DocumentNode, keepalive: boolean) => Promise<void>) {
   const pendingRef = useRef<DocumentNode | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ceilingRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -135,7 +141,11 @@ function useAutosave(save: (doc: DocumentNode, keepalive: boolean) => void) {
     clearTimeout(ceilingRef.current);
     ceilingRef.current = undefined;
 
-    saveRef.current(pending, keepalive);
+    // A rejected save leaves that writing nowhere else, so it goes back in the pending slot to be
+    // sent again — unless something newer has landed there meanwhile, which supersedes it.
+    saveRef.current(pending, keepalive).catch(() => {
+      pendingRef.current ??= pending;
+    });
   }, []);
 
   const queueSave = useCallback(

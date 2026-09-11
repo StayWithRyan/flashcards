@@ -1,6 +1,8 @@
 import { Extension } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { Transaction } from '@tiptap/pm/state';
+import { Fragment, Slice } from '@tiptap/pm/model';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 
 /** Node types that are blocks, and so carry a Block Id. Grows as block types are added. */
 const BLOCK_TYPES = ['paragraph', 'listItem', 'toggle'];
@@ -44,10 +46,48 @@ function insertedRanges(transactions: readonly Transaction[]): Range[] {
 }
 
 /**
+ * Every Block Id this document has carried since it was opened, which is not the same as the ids
+ * it carries right now: a block that was cut, or deleted and then undone, is missing from the
+ * document at the exact moment its id comes back, and it is still this document's block. Only an
+ * id that was never here belongs to somewhere else.
+ */
+const localBlockIds = new PluginKey<Set<string>>('blockIdLocal');
+
+function rememberBlockIds(doc: ProseMirrorNode, ids: Set<string>): Set<string> {
+  doc.descendants((node) => {
+    const blockId = node.attrs.blockId as string | null | undefined;
+    if (blockId) ids.add(blockId);
+    return true;
+  });
+  return ids;
+}
+
+/** A pasted toggle brings its children along, so every level needs looking at, not just the top. */
+function remintForeignIds(fragment: Fragment, localIds: Set<string>): Fragment {
+  const children: ProseMirrorNode[] = [];
+
+  fragment.forEach((node) => {
+    const content = remintForeignIds(node.content, localIds);
+    const blockId = node.attrs.blockId as string | null | undefined;
+
+    children.push(
+      blockId && !localIds.has(blockId)
+        ? node.type.create({ ...node.attrs, blockId: crypto.randomUUID() }, content, node.marks)
+        : node.copy(content),
+    );
+  });
+
+  return Fragment.fromArray(children);
+}
+
+/**
  * Block Ids are minted here, in the editor, at the moment a node is created — the server never
- * repairs a document. Re-minting the arriving half of any collision is what makes pasting a copy
- * produce an independent block, while rewording one, or cutting and pasting it elsewhere, leaves
- * its identity alone.
+ * repairs a document. An id belongs to the document it first appeared in: blocks are stored per
+ * page, so content pasted in from another page has to arrive with fresh ids or the server will
+ * try to file it under ids that are already taken elsewhere. Within one document it is the
+ * arriving half of a collision that gets re-minted, which is what makes pasting a copy produce an
+ * independent block while rewording one, cutting and pasting it elsewhere, or undoing its
+ * deletion leave its identity alone.
  */
 export const BlockId = Extension.create({
   name: 'blockId',
@@ -71,6 +111,23 @@ export const BlockId = Extension.create({
   addProseMirrorPlugins() {
     return [
       new Plugin({
+        key: localBlockIds,
+
+        state: {
+          init: (_config, state) => rememberBlockIds(state.doc, new Set<string>()),
+          apply: (tr, ids) => (tr.docChanged ? rememberBlockIds(tr.doc, ids) : ids),
+        },
+
+        props: {
+          // Cut and paste within one page runs through here too, which is why the test is
+          // "has this document ever held that id" and not "does it hold it right now".
+          transformPasted: (slice, view) => {
+            const ids = localBlockIds.getState(view.state);
+            if (!ids) return slice;
+            return new Slice(remintForeignIds(slice.content, ids), slice.openStart, slice.openEnd);
+          },
+        },
+
         appendTransaction(transactions, _oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
 

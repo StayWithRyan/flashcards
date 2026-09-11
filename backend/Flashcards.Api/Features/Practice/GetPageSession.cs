@@ -34,7 +34,7 @@ public sealed class GetPageSessionEndpoint(FlashcardsDbContext db) : Endpoint<Ge
             [.. allPages.Select(p => (p.Id, p.ParentId))], req.Id);
 
         var rows = await db.Set<SessionBlockRow>()
-            .FromSqlRaw(PracticeSession.PageSql(sessionPageIds.Count), PracticeSession.PageParameters(sessionPageIds))
+            .FromSqlRaw(PracticeSession.PageSql, PracticeSession.PageParameter(sessionPageIds))
             .ToListAsync(ct);
 
         return PracticeSession.ToCards(rows);
