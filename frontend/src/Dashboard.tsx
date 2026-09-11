@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Page } from './types';
 import { rootPagesOf, ancestorPageIdsOf, descendantPageIdsOf } from './components/treeHelpers';
@@ -65,6 +65,22 @@ export default function Dashboard() {
       .finally(() => setIsLoading(false));
   }, []);
 
+  // Writing a toggle is what creates a flashcard, so the counts only settle once a save lands.
+  const refreshCounts = useCallback(() => {
+    pagesApi
+      .getPages()
+      .then((fresh) => {
+        const byId = new Map(fresh.map((p) => [p.id, p]));
+        setPages((prev) =>
+          prev.map((p) => {
+            const counted = byId.get(p.id);
+            return counted ? { ...p, cardCount: counted.cardCount, dueCount: counted.dueCount } : p;
+          }),
+        );
+      })
+      .catch(console.error);
+  }, []);
+
   // A page reached by URL — a bookmark, a refresh, a back button — may sit inside collapsed
   // branches, so reveal it. Only ever expands, never collapses what the user opened by hand.
   useEffect(() => {
@@ -94,7 +110,7 @@ export default function Dashboard() {
 
   const addPage = async (parentId: string | null) => {
     const page = await pagesApi.createPage('', parentId);
-    setPages((prev) => [...prev, page]);
+    setPages((prev) => [...prev, { ...page, cardCount: 0, dueCount: 0 }]);
     if (parentId) setExpanded((prev) => new Set(prev).add(parentId));
     setAutoEditPageId(page.id);
     openPage(page.id);
@@ -102,7 +118,7 @@ export default function Dashboard() {
 
   const renamePage = async (id: string, title: string) => {
     const updated = await pagesApi.renamePage(id, title);
-    setPages((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, title: updated.title } : p)));
   };
 
   const deletePage = async (id: string) => {
@@ -228,6 +244,7 @@ export default function Dashboard() {
                 onRename={renamePage}
                 onOpenMenu={(e) => setContextMenu({ x: e.clientX, y: e.clientY, pageId: selectedPage.id })}
                 autoEditTitle={selectedPage.id === autoEditPageId}
+                onSaved={refreshCounts}
               />
             ) : selectedPageId ? (
               <div className={styles.emptyState}>
@@ -272,9 +289,10 @@ interface PageDetailProps {
   onRename: (id: string, title: string) => void;
   onOpenMenu: (e: React.MouseEvent) => void;
   autoEditTitle: boolean;
+  onSaved: () => void;
 }
 
-function PageDetail({ page, onRename, onOpenMenu, autoEditTitle }: PageDetailProps) {
+function PageDetail({ page, onRename, onOpenMenu, autoEditTitle, onSaved }: PageDetailProps) {
   return (
     <div className={styles.detailCard}>
       <div className={styles.detailHeaderRow}>
@@ -283,7 +301,7 @@ function PageDetail({ page, onRename, onOpenMenu, autoEditTitle }: PageDetailPro
           ⋯
         </button>
       </div>
-      <PageEditor pageId={page.id} />
+      <PageEditor pageId={page.id} onSaved={onSaved} />
     </div>
   );
 }

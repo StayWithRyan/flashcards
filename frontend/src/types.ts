@@ -2,6 +2,9 @@ export interface Page {
   id: string;
   title: string;
   parentId: string | null;
+  /** Toggles on this page that have become flashcards, and how many of those are due. */
+  cardCount: number;
+  dueCount: number;
 }
 
 /**

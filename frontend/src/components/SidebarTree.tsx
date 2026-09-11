@@ -125,6 +125,16 @@ function TreeRow({
       <button type="button" className={styles.treeName} onClick={() => onSelect(page.id)} title={page.title || 'Untitled'}>
         {page.title || 'Untitled'}
       </button>
+      {page.dueCount > 0 && (
+        <span className={styles.treeDueCount} title={`${page.dueCount} due`}>
+          {page.dueCount}
+        </span>
+      )}
+      {page.cardCount > 0 && (
+        <span className={styles.treeCardCount} title={`${page.cardCount} card${page.cardCount === 1 ? '' : 's'}`}>
+          {page.cardCount}
+        </span>
+      )}
       <button
         type="button"
         className={styles.menuBtn}

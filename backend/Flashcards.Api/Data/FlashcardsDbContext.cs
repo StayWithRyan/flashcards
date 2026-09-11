@@ -7,6 +7,7 @@ public class FlashcardsDbContext(DbContextOptions<FlashcardsDbContext> options) 
 {
     public DbSet<Page> Pages => Set<Page>();
     public DbSet<Block> Blocks => Set<Block>();
+    public DbSet<FlashcardState> FlashcardStates => Set<FlashcardState>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -52,6 +53,21 @@ public class FlashcardsDbContext(DbContextOptions<FlashcardsDbContext> options) 
                 .WithMany()
                 .HasForeignKey(e => e.ParentBlockId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<FlashcardState>(entity =>
+        {
+            entity.HasKey(e => e.BlockId);
+            entity.Property(e => e.BlockId).ValueGeneratedNever();
+            entity.Property(e => e.EaseFactor).HasDefaultValue(2.5);
+            entity.Property(e => e.LastRating).HasConversion<int?>();
+
+            entity.HasIndex(e => e.NextReviewAt);
+
+            // Deliberately no foreign key to Blocks. A state has to outlive its block: cutting a
+            // toggle from one page and pasting it into another is two separate saves, and the row
+            // has to survive the gap between them. A state whose Block Id matches nothing is a few
+            // bytes no query returns.
         });
 
         base.OnModelCreating(modelBuilder);

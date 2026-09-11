@@ -40,10 +40,21 @@ public sealed class SaveDocumentEndpoint(FlashcardsDbContext db) : Endpoint<Save
             return disassembled.Error;
         }
 
+        var incoming = disassembled.GetValueOrThrow();
+
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var stored = await db.Blocks.Where(b => b.PageId == req.Id).ToListAsync(ct);
-        BlockSync.Apply(db, req.Id, stored, disassembled.GetValueOrThrow());
+
+        // Looked up by Block Id rather than by page: a toggle pasted in from elsewhere brings its
+        // id with it, and the schedule waiting under that id is the one it gets back.
+        var flashcardIds = incoming.Where(b => b.IsFlashcard).Select(b => b.Id).ToList();
+        var scheduledBlockIds = await db.FlashcardStates
+            .Where(s => flashcardIds.Contains(s.BlockId))
+            .Select(s => s.BlockId)
+            .ToHashSetAsync(ct);
+
+        BlockSync.Apply(db, req.Id, stored, incoming, scheduledBlockIds);
         await db.SaveChangesAsync(ct);
 
         await transaction.CommitAsync(ct);

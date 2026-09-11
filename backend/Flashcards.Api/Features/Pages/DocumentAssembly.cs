@@ -5,7 +5,9 @@ using Flashcards.Api.Domain.Entities;
 namespace Flashcards.Api.Features.Pages;
 
 /// <summary>One block-level node of an incoming Document, flattened out of its nesting.</summary>
-public sealed record IncomingBlock(Guid Id, Guid? ParentBlockId, string Type, int Ordinal, string Content);
+/// <param name="IsFlashcard">A toggle that has a question. A blank summary is a block still being
+/// written, so it gets no flashcard state; a blank body is a half-written card and gets one.</param>
+public sealed record IncomingBlock(Guid Id, Guid? ParentBlockId, string Type, int Ordinal, string Content, bool IsFlashcard);
 
 /// <summary>
 /// Turns a page's Blocks into the editor's Document and back again. A node is a block when it
@@ -19,6 +21,7 @@ public sealed record IncomingBlock(Guid Id, Guid? ParentBlockId, string Type, in
 public static class DocumentAssembly
 {
     private const string BlockIdAttribute = "blockId";
+    private const string ToggleType = "toggle";
 
     /// <summary>Nodes contributing no row: their children belong to the enclosing block.</summary>
     private static readonly HashSet<string> TransparentTypes = ["bulletList", "toggleBody"];
@@ -119,7 +122,13 @@ public static class DocumentAssembly
                     stored["content"] = inline;
                 }
 
-                blocks.Add(new IncomingBlock(blockId.Value, parentBlockId, type, ordinal++, stored.ToJsonString()));
+                blocks.Add(new IncomingBlock(
+                    blockId.Value,
+                    parentBlockId,
+                    type,
+                    ordinal++,
+                    stored.ToJsonString(),
+                    type == ToggleType && HasText(inline)));
 
                 var childOrdinal = 0;
                 Walk(childBlocks, blockId.Value, ref childOrdinal);
@@ -131,6 +140,9 @@ public static class DocumentAssembly
             }
         }
     }
+
+    private static bool HasText(JsonArray inline) =>
+        inline.OfType<JsonObject>().Any(n => n["text"]?.GetValue<string>() is { } text && !string.IsNullOrWhiteSpace(text));
 
     private static void SplitContent(JsonObject node, string type, out JsonArray inline, out JsonArray childBlocks)
     {

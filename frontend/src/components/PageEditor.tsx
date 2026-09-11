@@ -21,7 +21,7 @@ function emptyDocument(): DocumentNode {
   return { type: 'doc', content: [{ type: 'paragraph', attrs: { blockId: crypto.randomUUID() } }] };
 }
 
-export default function PageEditor({ pageId }: { pageId: string }) {
+export default function PageEditor({ pageId, onSaved }: { pageId: string; onSaved: () => void }) {
   const [loadedDocument, setLoadedDocument] = useState<DocumentNode | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -53,17 +53,31 @@ export default function PageEditor({ pageId }: { pageId: string }) {
     return <p className={styles.emptyNote}>Loading…</p>;
   }
 
-  return <PageBody pageId={pageId} initialDocument={loadedDocument} />;
+  return <PageBody pageId={pageId} initialDocument={loadedDocument} onSaved={onSaved} />;
 }
 
-function PageBody({ pageId, initialDocument }: { pageId: string; initialDocument: DocumentNode }) {
+function PageBody({
+  pageId,
+  initialDocument,
+  onSaved,
+}: {
+  pageId: string;
+  initialDocument: DocumentNode;
+  onSaved: () => void;
+}) {
   const [saveFailed, setSaveFailed] = useState(false);
+
+  const savedRef = useRef(onSaved);
+  savedRef.current = onSaved;
 
   const save = useCallback(
     (doc: DocumentNode, keepalive: boolean) => {
       pagesApi
         .saveDocument(pageId, doc, keepalive)
-        .then(() => setSaveFailed(false))
+        .then(() => {
+          setSaveFailed(false);
+          savedRef.current();
+        })
         .catch(() => setSaveFailed(true));
     },
     [pageId],

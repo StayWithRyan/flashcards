@@ -54,6 +54,41 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("Blocks");
                 });
 
+            modelBuilder.Entity("Flashcards.Api.Domain.Entities.FlashcardState", b =>
+                {
+                    b.Property<Guid>("BlockId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("EaseFactor")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(2.5);
+
+                    b.Property<double>("IntervalDays")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime?>("LastPracticedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("LastRating")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NextReviewAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RepetitionCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("BlockId");
+
+                    b.HasIndex("NextReviewAt");
+
+                    b.ToTable("FlashcardStates");
+                });
+
             modelBuilder.Entity("Flashcards.Api.Domain.Entities.Page", b =>
                 {
                     b.Property<Guid>("Id")

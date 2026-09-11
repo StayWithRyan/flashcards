@@ -10,7 +10,12 @@ namespace Flashcards.Api.Features.Pages;
 /// </summary>
 public static class BlockSync
 {
-    public static void Apply(FlashcardsDbContext db, Guid pageId, List<Block> stored, List<IncomingBlock> incoming)
+    public static void Apply(
+        FlashcardsDbContext db,
+        Guid pageId,
+        List<Block> stored,
+        List<IncomingBlock> incoming,
+        HashSet<Guid> scheduledBlockIds)
     {
         var storedById = stored.ToDictionary(b => b.Id);
 
@@ -24,8 +29,17 @@ public static class BlockSync
             {
                 db.Blocks.Add(Block.Create(block.Id, pageId, block.ParentBlockId, block.Type, block.Ordinal, block.Content));
             }
+
+            // A toggle earns its schedule the moment it has a question, so a summary filled in
+            // later starts the card then rather than never.
+            if (block.IsFlashcard && !scheduledBlockIds.Contains(block.Id))
+            {
+                db.FlashcardStates.Add(FlashcardState.Create(block.Id));
+            }
         }
 
+        // Flashcard states are left alone: a toggle cut from here is on its way to another page,
+        // and its schedule has to be waiting when it arrives.
         var incomingIds = incoming.Select(b => b.Id).ToHashSet();
         db.Blocks.RemoveRange(stored.Where(b => !incomingIds.Contains(b.Id)));
     }
