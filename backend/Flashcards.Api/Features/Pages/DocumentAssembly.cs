@@ -39,12 +39,14 @@ public static class DocumentAssembly
     /// <summary>The node a block's children are always rebuilt inside, however many there are.</summary>
     private static readonly Dictionary<string, string> ChildWrappers = new() { ["toggle"] = "toggleBody" };
 
-    public static JsonObject Assemble(IReadOnlyList<Block> blocks)
+    /// <param name="rootParentBlockId">The block whose children start the document. A page's own
+    /// document starts at the blocks with no parent; a card's answer starts under its toggle.</param>
+    public static JsonObject Assemble(IReadOnlyList<Block> blocks, Guid? rootParentBlockId = null)
     {
         var byParent = blocks.ToLookup(b => b.ParentBlockId);
 
         var content = new JsonArray();
-        foreach (var node in WrapRuns(NodesUnder(byParent, null)))
+        foreach (var node in WrapRuns(NodesUnder(byParent, rootParentBlockId)))
         {
             content.Add(node);
         }

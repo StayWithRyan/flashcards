@@ -7,6 +7,15 @@ export interface Page {
   dueCount: number;
 }
 
+export type Rating = 'Again' | 'Hard' | 'Good';
+
+/** A toggle as practice sees it: its summary line, and its descendants as a document to render. */
+export interface PracticeCard {
+  blockId: string;
+  question: string;
+  answer: DocumentNode;
+}
+
 /**
  * One node of the editor's JSON for a page — the doc itself is the root node. Assembled from
  * blocks when a page is opened, taken apart into blocks when it is saved; never stored as-is.

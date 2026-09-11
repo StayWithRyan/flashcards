@@ -33,6 +33,12 @@ function computeVisibleIds(pages: Page[], query: string): Set<string> | null {
   return visible;
 }
 
+/** Cards on a page and on every page beneath it — what a session started there draws from. */
+function subtreeCardCount(pages: Page[], pageId: string): number {
+  const ids = new Set(descendantPageIdsOf(pages, pageId));
+  return pages.reduce((sum, p) => (ids.has(p.id) ? sum + p.cardCount : sum), 0);
+}
+
 export default function Dashboard() {
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -174,6 +180,8 @@ export default function Dashboard() {
     );
   }
 
+  // Every page's due cards, counted once each — the same numbers the sidebar badges show.
+  const dueCount = pages.reduce((sum, p) => sum + p.dueCount, 0);
   const roots = rootPagesOf(pages);
   const visibleIds = computeVisibleIds(pages, filterText);
   const selectedPage = selectedPageId ? pages.find((p) => p.id === selectedPageId) ?? null : null;
@@ -192,6 +200,10 @@ export default function Dashboard() {
           <aside className={styles.sidebarPanel}>
             <div className={styles.sidebarHero}>
               <div className={styles.sidebarHeroStreak}>🔥 {STREAK_DAYS} day streak</div>
+              <div className={styles.sidebarHeroDue}>{dueCount} due today</div>
+              <button className={styles.pillBtn} onClick={() => navigate('/practice')} disabled={dueCount === 0}>
+                Start today's session
+              </button>
             </div>
 
             <div className={styles.sidebarHeader}>
@@ -241,6 +253,8 @@ export default function Dashboard() {
               <PageDetail
                 key={selectedPage.id}
                 page={selectedPage}
+                practiceCardCount={subtreeCardCount(pages, selectedPage.id)}
+                onPractice={() => navigate(`/practice/page/${selectedPage.id}`)}
                 onRename={renamePage}
                 onOpenMenu={(e) => setContextMenu({ x: e.clientX, y: e.clientY, pageId: selectedPage.id })}
                 autoEditTitle={selectedPage.id === autoEditPageId}
@@ -286,17 +300,23 @@ export default function Dashboard() {
 
 interface PageDetailProps {
   page: Page;
+  /** Cards a session started here would draw from — this page's subtree, not just this page. */
+  practiceCardCount: number;
+  onPractice: () => void;
   onRename: (id: string, title: string) => void;
   onOpenMenu: (e: React.MouseEvent) => void;
   autoEditTitle: boolean;
   onSaved: () => void;
 }
 
-function PageDetail({ page, onRename, onOpenMenu, autoEditTitle, onSaved }: PageDetailProps) {
+function PageDetail({ page, practiceCardCount, onPractice, onRename, onOpenMenu, autoEditTitle, onSaved }: PageDetailProps) {
   return (
     <div className={styles.detailCard}>
       <div className={styles.detailHeaderRow}>
         <InlineEditableTitle value={page.title} onChange={(title) => onRename(page.id, title)} autoEdit={autoEditTitle} />
+        <button className={styles.pillBtn} onClick={onPractice} disabled={practiceCardCount === 0}>
+          Practice this page 🚀
+        </button>
         <button className={styles.menuBtn} onClick={onOpenMenu} aria-label="More actions" title="More actions">
           ⋯
         </button>

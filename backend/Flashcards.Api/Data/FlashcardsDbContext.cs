@@ -1,4 +1,5 @@
 using Flashcards.Api.Domain.Entities;
+using Flashcards.Api.Features.Practice;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Data;
@@ -69,6 +70,10 @@ public class FlashcardsDbContext(DbContextOptions<FlashcardsDbContext> options) 
             // has to survive the gap between them. A state whose Block Id matches nothing is a few
             // bytes no query returns.
         });
+
+        // Not a table: the shape a practice session's recursive query comes back in, which needs
+        // columns no single entity has.
+        modelBuilder.Entity<SessionBlockRow>().HasNoKey().ToView(null);
 
         base.OnModelCreating(modelBuilder);
     }

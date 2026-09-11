@@ -25,4 +25,27 @@ public static class PageTree
 
         return result;
     }
+
+    /// <summary>
+    /// The same subtree, depth-first and with the page itself first. Siblings keep the order they
+    /// arrive in, which is the order the sidebar renders them, so a session built from this reads
+    /// down the tree the way the pages are shown.
+    /// </summary>
+    public static List<Guid> SubtreeIdsInReadingOrder(IReadOnlyList<(Guid Id, Guid? ParentId)> allPages, Guid pageId)
+    {
+        var childIdsByParent = allPages.ToLookup(p => p.ParentId, p => p.Id);
+        var ordered = new List<Guid>();
+
+        Visit(pageId);
+        return ordered;
+
+        void Visit(Guid id)
+        {
+            ordered.Add(id);
+            foreach (var childId in childIdsByParent[id])
+            {
+                Visit(childId);
+            }
+        }
+    }
 }
