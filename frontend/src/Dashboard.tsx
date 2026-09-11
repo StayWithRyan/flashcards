@@ -5,6 +5,7 @@ import { rootPagesOf, ancestorPageIdsOf, descendantPageIdsOf } from './component
 import * as pagesApi from './api/pages';
 import { useAuth } from './auth/AuthContext';
 import SidebarTree from './components/SidebarTree';
+import PageEditor from './components/PageEditor';
 import styles from './Dashboard.module.css';
 
 interface ContextMenuState {
@@ -282,6 +283,7 @@ function PageDetail({ page, onRename, onOpenMenu, autoEditTitle }: PageDetailPro
           ⋯
         </button>
       </div>
+      <PageEditor pageId={page.id} />
     </div>
   );
 }

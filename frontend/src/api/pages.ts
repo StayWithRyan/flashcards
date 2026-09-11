@@ -1,4 +1,4 @@
-import type { Page } from '../types';
+import type { DocumentNode, Page } from '../types';
 import { api } from './client';
 
 export function getPages(): Promise<Page[]> {
@@ -19,4 +19,13 @@ export function movePage(id: string, parentId: string | null): Promise<Page> {
 
 export function deletePage(id: string): Promise<void> {
   return api.delete<void>(`/pages/${id}`);
+}
+
+export function getDocument(id: string): Promise<DocumentNode> {
+  return api.get<{ document: DocumentNode }>(`/pages/${id}`).then((r) => r.document);
+}
+
+/** `keepalive` lets a final flush outlive the page that started it — a tab close, or a route change. */
+export function saveDocument(id: string, document: DocumentNode, keepalive = false): Promise<void> {
+  return api.put<void>(`/pages/${id}/content`, { document }, { keepalive });
 }

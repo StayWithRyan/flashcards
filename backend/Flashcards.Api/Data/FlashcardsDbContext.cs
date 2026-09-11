@@ -6,6 +6,7 @@ namespace Flashcards.Api.Data;
 public class FlashcardsDbContext(DbContextOptions<FlashcardsDbContext> options) : DbContext(options)
 {
     public DbSet<Page> Pages => Set<Page>();
+    public DbSet<Block> Blocks => Set<Block>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -27,6 +28,29 @@ public class FlashcardsDbContext(DbContextOptions<FlashcardsDbContext> options) 
             entity.HasOne(e => e.Parent)
                 .WithMany(e => e.Children)
                 .HasForeignKey(e => e.ParentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Block>(entity =>
+        {
+            // The editor mints Block Ids, so the database must never generate one.
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Type).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Content).IsRequired();
+
+            entity.HasIndex(e => new { e.PageId, e.ParentBlockId, e.Ordinal });
+
+            entity.HasOne<Page>()
+                .WithMany()
+                .HasForeignKey(e => e.PageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Self-referencing, so Restrict for the same reason as Pages. Block Sync deletes
+            // a block's descendants alongside it, in one SaveChanges.
+            entity.HasOne<Block>()
+                .WithMany()
+                .HasForeignKey(e => e.ParentBlockId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

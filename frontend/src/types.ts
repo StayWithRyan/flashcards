@@ -3,3 +3,16 @@ export interface Page {
   title: string;
   parentId: string | null;
 }
+
+/**
+ * One node of the editor's JSON for a page — the doc itself is the root node. Assembled from
+ * blocks when a page is opened, taken apart into blocks when it is saved; never stored as-is.
+ * A node is a block when it carries a blockId attr, and inline text when it doesn't.
+ */
+export type DocumentNode = {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: DocumentNode[];
+  text?: string;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+};

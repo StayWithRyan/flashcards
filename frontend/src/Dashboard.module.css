@@ -245,6 +245,84 @@
   font-weight: 800;
 }
 
+/* ---- page body editor ---- */
+
+.editor {
+  margin-top: 14px;
+  min-height: 240px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.editor:focus {
+  outline: none;
+}
+
+.editor p {
+  margin: 0 0 8px;
+}
+
+.editor ul {
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+
+.editor li p {
+  margin: 0;
+}
+
+/* ---- toggle block ---- */
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.toggleContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggleChevron {
+  border: none;
+  background: none;
+  color: #7c3aed;
+  font-size: 10px;
+  line-height: 1;
+  padding: 6px 2px 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+  transform-origin: 45% 55%;
+}
+
+.toggle[data-open='true'] > .toggleChevron {
+  transform: rotate(90deg);
+}
+
+.toggle[data-open='false'] [data-type='toggle-body'] {
+  display: none;
+}
+
+.editor [data-type='toggle-summary'] {
+  font-weight: 700;
+}
+
+.editor [data-type='toggle-body'] {
+  padding-left: 4px;
+  border-left: 2px solid #ede9fe;
+  margin-left: 2px;
+}
+
+.saveWarning {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f43f5e;
+}
+
 /* ---- generic pill buttons: ported from VariantC verbatim ---- */
 
 .pillBtn {
